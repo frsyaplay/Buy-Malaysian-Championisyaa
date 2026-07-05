@@ -1,0 +1,1193 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Buy Malaysian Heroes: Pixel Adventure</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+
+:root{
+  --navy:#0b1c3d;
+  --navy2:#132a5e;
+  --gold:#ffd23f;
+  --red:#d7263d;
+  --white:#f4f7ff;
+  --green:#2ecc71;
+  --sky:#5cc9f5;
+}
+*{box-sizing:border-box;}
+html,body{
+  margin:0;padding:0;width:100%;height:100%;
+  background:#000;
+  font-family:'VT323', monospace;
+  overflow:hidden;
+  color:var(--white);
+  -webkit-tap-highlight-color: transparent;
+  user-select:none;
+}
+.pixel{font-family:'Press Start 2P', monospace;}
+#app{
+  position:relative;
+  width:100vw;height:100vh;
+  max-width:900px;max-height:600px;
+  margin:0 auto;
+  background:linear-gradient(180deg,var(--navy) 0%,var(--navy2) 100%);
+  overflow:hidden;
+  image-rendering:pixelated;
+  border-left:4px solid var(--gold);
+  border-right:4px solid var(--gold);
+}
+.screen{
+  position:absolute;top:0;left:0;width:100%;height:100%;
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  padding:16px; text-align:center;
+}
+.screen.active{display:flex;}
+
+/* ---------- Menu ---------- */
+#title-flag{
+  font-size:11px;letter-spacing:2px;color:var(--gold);margin-bottom:6px;
+}
+#title-main{
+  font-size:22px;line-height:1.6;color:var(--white);text-shadow:3px 3px 0 var(--red);
+  margin-bottom:6px;
+}
+#title-sub{
+  font-size:12px;color:var(--sky);margin-bottom:26px;
+}
+.stripe-deco{
+  position:absolute;left:0;right:0;height:10px;background:repeating-linear-gradient(90deg,var(--red) 0 20px, var(--white) 20px 40px);
+  opacity:.85;
+}
+.stripe-top{top:0;} .stripe-bottom{bottom:0;}
+
+.btn{
+  font-family:'Press Start 2P', monospace;
+  font-size:12px;
+  background:var(--red);
+  color:var(--white);
+  border:3px solid var(--gold);
+  padding:14px 22px;
+  margin:8px;
+  cursor:pointer;
+  border-radius:4px;
+  box-shadow:0 4px 0 #7a0f1e;
+  transition:transform .05s;
+  min-width:220px;
+}
+.btn:active{transform:translateY(4px);box-shadow:0 0 0 #7a0f1e;}
+.btn.secondary{background:var(--navy2);box-shadow:0 4px 0 #050d20;}
+.btn.small{font-size:9px;padding:9px 14px;min-width:0;}
+.btn:disabled{background:#555;color:#999;cursor:not-allowed;box-shadow:0 4px 0 #222;border-color:#777;}
+
+#nameInput{
+  font-family:'VT323',monospace;font-size:20px;
+  padding:8px 10px;border:3px solid var(--gold);border-radius:4px;
+  background:var(--white);color:var(--navy);width:240px;text-align:center;margin-bottom:18px;
+}
+
+/* ---------- Character select ---------- */
+.char-grid{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:18px 0;}
+.char-card{
+  width:150px;background:var(--navy2);border:3px solid var(--gold);border-radius:6px;padding:12px;cursor:pointer;
+}
+.char-card.selected{background:var(--red);border-color:var(--white);}
+.char-emoji{font-size:46px;}
+.char-name{font-family:'Press Start 2P';font-size:11px;margin:8px 0 4px;color:var(--gold);}
+.char-desc{font-size:15px;color:var(--white);line-height:1.2;}
+
+/* ---------- Level select ---------- */
+.level-list{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin:18px 0;}
+.level-card{
+  width:180px;background:var(--navy2);border:3px solid var(--gold);border-radius:6px;padding:14px;cursor:pointer;
+}
+.level-card.locked{opacity:.45;cursor:not-allowed;}
+.level-name{font-family:'Press Start 2P';font-size:12px;color:var(--gold);margin-bottom:6px;}
+.level-theme{font-size:16px;color:var(--sky);margin-bottom:8px;}
+.level-diff{font-size:14px;color:var(--white);}
+
+/* ---------- Game screen ---------- */
+#screen-game{padding:0;justify-content:flex-start;}
+#gameWrap{position:relative;width:100%;height:100%;}
+#gameCanvas{display:block;width:100%;height:100%;background:#7fd4f7;}
+#hud{
+  position:absolute;top:6px;left:6px;right:6px;display:flex;justify-content:space-between;
+  font-family:'Press Start 2P';font-size:9px;color:var(--white);
+  text-shadow:2px 2px 0 #000;pointer-events:none;
+}
+#hud .hud-box{background:rgba(11,28,61,.75);border:2px solid var(--gold);border-radius:4px;padding:5px 8px;}
+#touch-controls{
+  position:absolute;bottom:10px;left:0;right:0;display:flex;justify-content:space-between;padding:0 10px;pointer-events:none;
+}
+.tbtn{
+  pointer-events:auto;
+  width:58px;height:58px;border-radius:50%;background:rgba(255,255,255,.18);
+  border:3px solid rgba(255,210,63,.9);color:var(--white);font-size:22px;
+  display:flex;align-items:center;justify-content:center;
+}
+.tgroup{display:flex;gap:12px;}
+#modal-overlay{
+  position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.72);
+  display:none;align-items:center;justify-content:center;padding:14px;
+}
+#modal-overlay.active{display:flex;}
+#modal-box{
+  background:var(--navy2);border:4px solid var(--gold);border-radius:8px;padding:18px;max-width:92%;width:420px;
+  max-height:90%;overflow-y:auto;
+}
+.modal-title{font-family:'Press Start 2P';font-size:11px;color:var(--gold);margin-bottom:10px;line-height:1.6;}
+.modal-prompt{font-size:19px;color:var(--white);margin-bottom:14px;line-height:1.3;}
+.flow-arrow{color:var(--sky);font-size:18px;margin:6px 0;}
+.opt-btn{
+  display:block;width:100%;text-align:left;font-family:'VT323';font-size:18px;
+  background:var(--navy);color:var(--white);border:2px solid var(--sky);border-radius:5px;
+  padding:9px 12px;margin:6px 0;cursor:pointer;
+}
+.opt-btn.picked{background:var(--sky);color:var(--navy);}
+.opt-btn.correct{background:var(--green)!important;color:#04270f;border-color:#04270f;}
+.opt-btn.wrong{background:var(--red)!important;color:var(--white);border-color:#4a0007;}
+.feedback{font-size:16px;margin:10px 0;color:var(--gold);}
+
+#pause-overlay,#lifelost-overlay{
+  position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.8);
+  display:none;align-items:center;justify-content:center;flex-direction:column;
+}
+#pause-overlay.active,#lifelost-overlay.active{display:flex;}
+
+.floattext{
+  position:absolute;font-family:'Press Start 2P';font-size:10px;pointer-events:none;
+  text-shadow:2px 2px 0 #000;animation:floatUp 1s ease-out forwards;
+}
+@keyframes floatUp{ from{opacity:1;transform:translateY(0);} to{opacity:0;transform:translateY(-40px);} }
+
+/* ---------- Boss ---------- */
+#boss-emoji{font-size:70px;}
+.hpbar-outer{width:280px;height:18px;border:3px solid var(--gold);border-radius:4px;background:#300;margin:10px auto;overflow:hidden;}
+#hpbar-inner{height:100%;background:var(--green);width:100%;transition:width .3s;}
+
+/* ---------- Ending ---------- */
+#certificate{
+  background:var(--white);color:var(--navy);border:6px double var(--gold);border-radius:6px;
+  padding:20px;width:92%;max-width:420px;
+}
+#cert-title{font-family:'Press Start 2P';font-size:13px;color:var(--red);margin-bottom:10px;}
+#cert-name{font-size:26px;margin:8px 0;color:var(--navy2);font-weight:bold;}
+#rank-badge{font-family:'Press Start 2P';font-size:12px;color:var(--gold);background:var(--navy);padding:8px 14px;border-radius:5px;display:inline-block;margin:10px 0;}
+.ach-list{font-size:16px;text-align:left;margin:10px auto;max-width:320px;}
+
+.small-note{font-size:13px;color:var(--sky);margin-top:8px;}
+h2.pixel{font-size:13px;color:var(--gold);margin-bottom:4px;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- MENU -->
+  <div class="screen active" id="screen-menu">
+    <div class="stripe-deco stripe-top"></div>
+    <div class="stripe-deco stripe-bottom"></div>
+    <div id="title-flag">🇲🇾 KEMPEN BELI BARANGAN MALAYSIA 🇲🇾</div>
+    <div id="title-main" class="pixel">BUY MALAYSIAN<br>HEROES</div>
+    <div id="title-sub">Pixel Adventure • Peta Pelbagai Alir</div>
+    <input id="nameInput" type="text" placeholder="Nama Pemain" maxlength="16">
+    <div>
+      <button class="btn" id="btnPlay">▶ MAIN</button>
+    </div>
+    <div>
+      <button class="btn secondary small" id="btnAchievements">🏆 PENCAPAIAN</button>
+      <button class="btn secondary small" id="btnHow">❓ CARA MAIN</button>
+    </div>
+    <div class="small-note" id="menuScoreNote"></div>
+  </div>
+
+  <!-- HOW TO PLAY -->
+  <div class="screen" id="screen-how">
+    <h2 class="pixel">CARA MAIN</h2>
+    <div style="font-size:17px;max-width:480px;line-height:1.5;text-align:left;">
+      ⬅️➡️ / A D — bergerak<br>
+      ⬆️ / W / SPACE — lompat (Fishy boleh lompat 2 kali)<br>
+      🥛🍵🍞🍪🧇 — kutip produk <b>MALAYSIA</b> (+10)<br>
+      🧃🍫🍩🥫 — elak produk <b>IMPORT</b> (-10)<br>
+      🚩 — jawab soalan Peta Pelbagai Alir di checkpoint<br>
+      👾 — elak musuh, atau hilang nyawa<br>
+      Sampai tiang bendera untuk tamatkan level!
+    </div>
+    <button class="btn secondary" id="btnHowBack">KEMBALI</button>
+  </div>
+
+  <!-- ACHIEVEMENTS -->
+  <div class="screen" id="screen-ach">
+    <h2 class="pixel">🏆 PENCAPAIAN</h2>
+    <div class="ach-list" id="achListMenu"></div>
+    <button class="btn secondary" id="btnAchBack">KEMBALI</button>
+  </div>
+
+  <!-- CHARACTER SELECT -->
+  <div class="screen" id="screen-char">
+    <h2 class="pixel">PILIH HERO</h2>
+    <div class="char-grid" id="charGrid"></div>
+    <button class="btn" id="btnCharNext" disabled>SETERUSNYA ▶</button>
+  </div>
+
+  <!-- LEVEL SELECT -->
+  <div class="screen" id="screen-level">
+    <h2 class="pixel">PILIH TAHAP</h2>
+    <div class="level-list" id="levelGrid"></div>
+    <div class="small-note" id="totalScoreNote"></div>
+    <button class="btn secondary small" id="btnLevelBack">◀ KEMBALI</button>
+  </div>
+
+  <!-- GAME -->
+  <div class="screen" id="screen-game">
+    <div id="gameWrap">
+      <canvas id="gameCanvas" width="800" height="450"></canvas>
+      <div id="hud">
+        <div class="hud-box" id="hudScore">SKOR: 0</div>
+        <div class="hud-box" id="hudLives">❤️ x1</div>
+        <div class="hud-box" id="hudTimer" style="display:none;">⏱ 5:00</div>
+      </div>
+      <div id="touch-controls">
+        <div class="tgroup">
+          <button class="tbtn" id="btnLeft">◀</button>
+          <button class="tbtn" id="btnRight">▶</button>
+        </div>
+        <div class="tgroup">
+          <button class="tbtn" id="btnJump">⤒</button>
+        </div>
+      </div>
+
+      <div id="modal-overlay">
+        <div id="modal-box">
+          <div class="modal-title" id="modalTitle">CHECKPOINT: PETA PELBAGAI ALIR</div>
+          <div class="modal-prompt" id="modalPrompt"></div>
+          <div id="modalOptions"></div>
+          <div class="feedback" id="modalFeedback"></div>
+          <button class="btn small" id="btnModalSubmit">HANTAR JAWAPAN</button>
+          <button class="btn small secondary" id="btnModalContinue" style="display:none;">TERUSKAN ▶</button>
+        </div>
+      </div>
+
+      <div id="pause-overlay">
+        <h2 class="pixel">JEDA</h2>
+        <button class="btn" id="btnResume">SAMBUNG</button>
+        <button class="btn secondary" id="btnQuitLevel">KELUAR KE MENU TAHAP</button>
+      </div>
+
+      <div id="lifelost-overlay">
+        <h2 class="pixel" id="lifeLostTitle">KEHABISAN NYAWA!</h2>
+        <div class="small-note" id="lifeLostSub">Cuba lagi untuk selamatkan Malaysia!</div>
+        <button class="btn" id="btnRetryLevel">CUBA LAGI</button>
+        <button class="btn secondary" id="btnBackToLevelsFromDeath">PILIH TAHAP LAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOSS FIGHT -->
+  <div class="screen" id="screen-boss">
+    <h2 class="pixel">FINAL BOSS</h2>
+    <div id="boss-emoji">👹</div>
+    <div class="pixel" style="font-size:11px;color:var(--red);">IMPORT MONSTER</div>
+    <div class="hpbar-outer"><div id="hpbar-inner"></div></div>
+    <div class="modal-prompt" id="bossPrompt" style="max-width:480px;"></div>
+    <div id="bossOptions" style="width:100%;max-width:420px;"></div>
+    <div class="feedback" id="bossFeedback"></div>
+  </div>
+
+  <!-- LEVEL COMPLETE -->
+  <div class="screen" id="screen-complete">
+    <h2 class="pixel">LEVEL SELESAI! 🎉</h2>
+    <div id="completeStats" style="font-size:18px;margin:10px 0;"></div>
+    <div id="completeAch" class="ach-list"></div>
+    <button class="btn" id="btnNextLevel">TERUSKAN</button>
+    <button class="btn secondary" id="btnBackToLevels">PILIH TAHAP</button>
+  </div>
+
+  <!-- ENDING -->
+  <div class="screen" id="screen-ending">
+    <div id="certificate">
+      <div id="cert-title" class="pixel">🇲🇾 SIJIL PENGHARGAAN 🇲🇾</div>
+      <div style="font-size:16px;">Dianugerahkan kepada</div>
+      <div id="cert-name">Pemain</div>
+      <div style="font-size:16px;">atas kejayaan menyelamatkan ekonomi Malaysia sebagai</div>
+      <div id="rank-badge">BUY MALAYSIAN CHAMPION</div>
+      <div id="cert-score" style="font-size:17px;margin:8px 0;"></div>
+      <div class="ach-list" id="cert-ach"></div>
+      <div style="font-size:15px;margin-top:10px;color:var(--red);">Teruskan menyokong produk buatan Malaysia dalam kehidupan seharian! 🇲🇾</div>
+    </div>
+    <button class="btn" id="btnBackToMenuFinal" style="margin-top:16px;">KEMBALI KE MENU UTAMA</button>
+  </div>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* =========================================================
+   DATA
+========================================================= */
+const MY_PRODUCTS = [
+  {name:'Milo', emoji:'🥛'},
+  {name:'BOH Tea', emoji:'🍵'},
+  {name:'Gardenia', emoji:'🍞'},
+  {name:"Munchy's", emoji:'🍪'},
+  {name:"Julie's", emoji:'🧇'},
+];
+const IMPORT_PRODUCTS = [
+  {name:'Coca-Cola', emoji:'🧃'},
+  {name:'KitKat', emoji:'🍫'},
+  {name:'Oreo', emoji:'🍩'},
+  {name:'Pringles', emoji:'🥫'},
+];
+
+const CHARACTERS = {
+  kitty: {id:'kitty', name:'Kitty', emoji:'🐱', desc:'Speed Boost: bergerak lebih laju', speed:6.2, maxJumps:1, lives:1, magnet:false},
+  fishy: {id:'fishy', name:'Fishy', emoji:'🐟', desc:'Double Jump: lompat dua kali', speed:4.3, maxJumps:2, lives:1, magnet:false},
+  winky: {id:'winky', name:'Winky', emoji:'😉', desc:'Magnet: produk Malaysia tertarik automatik', speed:4.3, maxJumps:1, lives:1, magnet:true},
+  cutie: {id:'cutie', name:'Cutie', emoji:'🩷', desc:'Extra Life: satu nyawa tambahan', speed:4.3, maxJumps:1, lives:2, magnet:false},
+};
+
+function item(pool, poolIdx, x, y){
+  const p = pool[poolIdx % pool.length];
+  return {x, y, w:28, h:28, name:p.name, emoji:p.emoji, type: pool===MY_PRODUCTS?'my':'import', collected:false};
+}
+
+const GROUND_Y = 400;
+const GROUND_H = 50;
+
+function groundPlatform(width){ return {x:0,y:GROUND_Y,w:width,h:GROUND_H,solid:true}; }
+
+// ---------------- LEVEL 1: EASY - MINI MART ----------------
+const LEVEL1 = {
+  key:'easy', name:'LEVEL 1: MINI MART', diff:'MUDAH', width:1650, timeLimit:null,
+  bg:['#7fd4f7','#bdeeff'], groundColor:'#c98a4b', groundTop:'#8fce5a',
+  platforms:[
+    groundPlatform(1650),
+    {x:220,y:310,w:110,h:20},
+    {x:420,y:260,w:110,h:20},
+    {x:620,y:310,w:110,h:20},
+    {x:820,y:230,w:130,h:20},
+    {x:1020,y:300,w:110,h:20},
+    {x:1220,y:260,w:110,h:20},
+    {x:1420,y:310,w:140,h:20},
+  ],
+  movingPlatforms:[],
+  items:[
+    item(MY_PRODUCTS,0,150,362), item(MY_PRODUCTS,1,270,270),
+    item(IMPORT_PRODUCTS,0,380,362), item(MY_PRODUCTS,2,470,220),
+    item(IMPORT_PRODUCTS,1,670,270), item(MY_PRODUCTS,3,780,362),
+    item(MY_PRODUCTS,4,880,190), item(IMPORT_PRODUCTS,2,1070,260),
+    item(MY_PRODUCTS,0,1270,220), item(MY_PRODUCTS,1,1470,270),
+  ],
+  enemies:[],
+  hazards:[],
+  checkpoints:[
+    {x:900, triggered:false,
+     title:'PUNCA: Peta Pelbagai Alir', multi:true,
+     prompt:'Mengapa perlu beli barangan Malaysia?',
+     options:[
+       {text:'Menyokong ekonomi negara', correct:true},
+       {text:'Membantu usahawan tempatan', correct:true},
+       {text:'Barang lebih berkualiti', correct:true},
+       {text:'Sebab kawan-kawan pun beli', correct:false},
+     ]}
+  ],
+  flagX:1600,
+};
+
+// ---------------- LEVEL 2: MEDIUM - PASAR RAYA MALAYSIA ----------------
+const LEVEL2 = {
+  key:'medium', name:'LEVEL 2: PASAR RAYA MALAYSIA', diff:'SEDERHANA', width:2400, timeLimit:null,
+  bg:['#5cc9f5','#a7e6ff'], groundColor:'#b5793a', groundTop:'#79b84a',
+  platforms:[
+    groundPlatform(2400),
+    {x:200,y:310,w:110,h:20},
+    {x:400,y:250,w:110,h:20},
+    {x:600,y:310,w:110,h:20},
+    {x:1150,y:230,w:130,h:20},
+    {x:1350,y:300,w:110,h:20},
+    {x:1550,y:260,w:110,h:20},
+    {x:1750,y:310,w:140,h:20},
+    {x:1980,y:250,w:120,h:20},
+    {x:2200,y:310,w:150,h:20},
+  ],
+  movingPlatforms:[
+    {x:800,y:270,w:110,h:20,minX:800,maxX:1000,speed:1.4,dir:1},
+  ],
+  items:[
+    item(MY_PRODUCTS,0,140,362), item(MY_PRODUCTS,1,250,270),
+    item(IMPORT_PRODUCTS,0,450,210), item(MY_PRODUCTS,2,650,270),
+    item(MY_PRODUCTS,3,900,362), item(IMPORT_PRODUCTS,1,1200,190),
+    item(MY_PRODUCTS,4,1400,260), item(IMPORT_PRODUCTS,2,1600,220),
+    item(MY_PRODUCTS,0,1800,270), item(IMPORT_PRODUCTS,3,2020,210),
+    item(MY_PRODUCTS,1,2250,270), item(MY_PRODUCTS,2,2350,362),
+  ],
+  enemies:[
+    {emoji:'🛒', x:500,y:GROUND_Y-34,w:34,h:34, minX:480,maxX:750, speed:1.6, dir:1},
+    {emoji:'🤖', x:1300,y:GROUND_Y-34,w:34,h:34, minX:1280,maxX:1500, speed:2.0, dir:1},
+    {emoji:'❄️', x:1900,y:GROUND_Y-34,w:34,h:34, minX:1880,maxX:2100, speed:1.2, dir:1},
+  ],
+  hazards:[],
+  checkpoints:[
+    {x:1050, triggered:false,
+     title:'PUNCA: Peta Pelbagai Alir', multi:true,
+     prompt:'Mengapa ramai rakyat membeli produk import?',
+     options:[
+       {text:'Harga murah', correct:true},
+       {text:'Promosi menarik', correct:true},
+       {text:'Jenama terkenal', correct:true},
+       {text:'Kurang kesedaran', correct:true},
+     ]},
+    {x:2050, triggered:false,
+     title:'KESAN: Peta Pelbagai Alir', multi:true,
+     prompt:'Apakah kesan apabila rakyat membeli produk import secara berlebihan?',
+     options:[
+       {text:'Kilang tempatan rugi', correct:true},
+       {text:'Pekerja hilang kerja', correct:true},
+       {text:'Wang keluar negara', correct:true},
+       {text:'Rakyat lebih gembira', correct:false},
+     ]},
+  ],
+  flagX:2350,
+};
+
+// ---------------- LEVEL 3: HARD - MALAYSIA MEGA MALL + BOSS ----------------
+const LEVEL3 = {
+  key:'hard', name:'LEVEL 3: MALAYSIA MEGA MALL', diff:'SUKAR', width:3000, timeLimit:300,
+  bg:['#2a3d7a','#5768b0'], groundColor:'#8a5a2f', groundTop:'#5aa03c',
+  platforms:[
+    groundPlatform(3000),
+    {x:180,y:300,w:100,h:20}, {x:360,y:250,w:100,h:20}, {x:540,y:300,w:100,h:20},
+    {x:760,y:220,w:120,h:20}, {x:980,y:290,w:100,h:20}, {x:1180,y:240,w:100,h:20},
+    {x:1400,y:300,w:120,h:20}, {x:1620,y:230,w:100,h:20}, {x:1850,y:290,w:100,h:20},
+    {x:2050,y:230,w:120,h:20}, {x:2280,y:300,w:100,h:20}, {x:2500,y:250,w:100,h:20},
+    {x:2700,y:300,w:120,h:20},
+  ],
+  movingPlatforms:[
+    {x:1250,y:340,w:100,h:20,minX:1200,maxX:1450,speed:1.8,dir:1},
+    {x:2350,y:180,w:100,h:20,minX:2300,maxX:2500,speed:1.6,dir:1},
+  ],
+  items:[
+    item(MY_PRODUCTS,0,120,362), item(MY_PRODUCTS,1,210,262),
+    item(IMPORT_PRODUCTS,0,400,362), item(MY_PRODUCTS,2,580,270),
+    item(IMPORT_PRODUCTS,1,800,190), item(MY_PRODUCTS,3,1010,260),
+    item(MY_PRODUCTS,4,1210,210), item(IMPORT_PRODUCTS,2,1440,270),
+    item(MY_PRODUCTS,0,1650,200), item(MY_PRODUCTS,1,1880,260),
+    item(IMPORT_PRODUCTS,3,2080,200), item(MY_PRODUCTS,2,2310,270),
+    item(MY_PRODUCTS,3,2530,220), item(MY_PRODUCTS,4,2730,270),
+  ],
+  enemies:[
+    {emoji:'🛒', x:300,y:GROUND_Y-34,w:34,h:34, minX:280,maxX:520, speed:2.4, dir:1},
+    {emoji:'🤖', x:900,y:GROUND_Y-34,w:34,h:34, minX:880,maxX:1150, speed:2.6, dir:1},
+    {emoji:'🤖', x:1700,y:GROUND_Y-34,w:34,h:34, minX:1680,maxX:1950, speed:2.8, dir:1},
+    {emoji:'❄️', x:2150,y:GROUND_Y-34,w:34,h:34, minX:2130,maxX:2400, speed:2.0, dir:1},
+    {emoji:'🛒', x:2600,y:GROUND_Y-34,w:34,h:34, minX:2580,maxX:2820, speed:2.5, dir:1},
+  ],
+  hazards:[
+    {x:650,y:GROUND_Y-18,w:36,h:18, emoji:'🔺'},
+    {x:1550,y:GROUND_Y-18,w:36,h:18, emoji:'🔺'},
+    {x:2450,y:GROUND_Y-18,w:36,h:18, emoji:'🔺'},
+  ],
+  checkpoints:[
+    {x:1000, triggered:false,
+     title:'PUNCA & KESAN: Peta Pelbagai Alir', multi:true,
+     prompt:'Apakah kesan positif apabila kita menyokong produk buatan Malaysia?',
+     options:[
+       {text:'Ekonomi berkembang', correct:true},
+       {text:'Peluang pekerjaan meningkat', correct:true},
+       {text:'Usahawan tempatan bertambah', correct:true},
+       {text:'Barang menjadi lebih mahal', correct:false},
+     ]},
+    {x:2000, triggered:false,
+     title:'KESAN: Peta Pelbagai Alir', multi:true,
+     prompt:'Apakah kesan buruk jika produk tempatan kurang mendapat sambutan?',
+     options:[
+       {text:'Kilang tempatan gulung tikar', correct:true},
+       {text:'Pengangguran meningkat', correct:true},
+       {text:'Ekonomi negara lemah', correct:true},
+       {text:'Rakyat semakin sejahtera', correct:false},
+     ]},
+  ],
+  flagX:2900,
+};
+
+const LEVELS = [LEVEL1, LEVEL2, LEVEL3];
+
+const BOSS_QUESTIONS = [
+  {prompt:"Kenapa kilang tempatan boleh rugi?", options:[
+    {text:'Kerana rakyat kurang membeli produk Malaysia', correct:true},
+    {text:'Kerana cuaca panas', correct:false},
+    {text:'Kerana kilang bercuti', correct:false}]},
+  {prompt:"Apakah kesan sokongan rakyat kepada produk tempatan?", options:[
+    {text:'Harga naik mendadak', correct:false},
+    {text:'Peluang pekerjaan meningkat', correct:true},
+    {text:'Kilang ditutup', correct:false}]},
+  {prompt:"Bagaimana kita boleh membantu ekonomi Malaysia?", options:[
+    {text:'Membeli produk buatan Malaysia', correct:true},
+    {text:'Membazir makanan', correct:false},
+    {text:'Tidak membeli apa-apa', correct:false}]},
+  {prompt:"Apakah risiko jika wang rakyat banyak mengalir ke luar negara?", options:[
+    {text:'Ekonomi negara menjadi kukuh', correct:false},
+    {text:'Ekonomi negara menjadi lemah', correct:true},
+    {text:'Tiada kesan', correct:false}]},
+  {prompt:"Apakah tindakan seorang 'Buy Malaysian Champion'?", options:[
+    {text:'Sentiasa menyokong jenama tempatan', correct:true},
+    {text:'Hanya membeli jenama luar', correct:false},
+    {text:'Tidak peduli asal produk', correct:false}]},
+];
+
+const RANKS = [
+  {name:'Warrior', min:0}, {name:'Elite', min:1000}, {name:'Legend', min:2500}, {name:'Mythic', min:5000}
+];
+function getRank(score){
+  let r = RANKS[0];
+  for(const rk of RANKS){ if(score>=rk.min) r = rk; }
+  return r.name;
+}
+
+/* =========================================================
+   STATE
+========================================================= */
+const S = {
+  playerName:'Pemain',
+  characterId:null,
+  totalScore:0,
+  totalMyCollected:0,
+  levelUnlocked:[true,false,false],
+  levelCompleted:[false,false,false],
+  achievements:{}, // key -> bool
+  currentLevelIdx:0,
+};
+const ACH_DEFS = {
+  supporter:{name:'🇲🇾 Malaysian Supporter', desc:'Kutip 20 produk Malaysia'},
+  factory:{name:'🏭 Save Local Factory', desc:'Habiskan Level Easy'},
+  shopper:{name:'⭐ Smart Shopper', desc:'Habiskan Level Medium'},
+  hero:{name:'💎 Local Hero', desc:'Habiskan Level Hard'},
+  champion:{name:'👑 Buy Malaysian Champion', desc:'Capai Rank Mythic'},
+};
+
+function unlockAch(key){
+  if(!S.achievements[key]){ S.achievements[key]=true; }
+}
+function checkGlobalAchievements(){
+  if(S.totalMyCollected>=20) unlockAch('supporter');
+  if(getRank(S.totalScore)==='Mythic') unlockAch('champion');
+}
+function renderAchList(container){
+  container.innerHTML='';
+  Object.keys(ACH_DEFS).forEach(k=>{
+    const def = ACH_DEFS[k];
+    const got = !!S.achievements[k];
+    const div = document.createElement('div');
+    div.style.opacity = got?'1':'.4';
+    div.innerHTML = (got?'✅ ':'🔒 ') + '<b>'+def.name+'</b> — '+def.desc;
+    container.appendChild(div);
+  });
+}
+
+/* =========================================================
+   SCREEN NAV
+========================================================= */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+document.getElementById('btnPlay').onclick = ()=>{
+  const nm = document.getElementById('nameInput').value.trim();
+  S.playerName = nm || 'Pemain';
+  buildCharGrid();
+  showScreen('screen-char');
+};
+document.getElementById('btnHow').onclick = ()=> showScreen('screen-how');
+document.getElementById('btnHowBack').onclick = ()=> showScreen('screen-menu');
+document.getElementById('btnAchievements').onclick = ()=>{
+  renderAchList(document.getElementById('achListMenu'));
+  showScreen('screen-ach');
+};
+document.getElementById('btnAchBack').onclick = ()=> showScreen('screen-menu');
+
+function updateMenuNote(){
+  const note = document.getElementById('menuScoreNote');
+  note.textContent = S.totalScore>0 ? ('Jumlah Skor: '+S.totalScore+' | Rank: '+getRank(S.totalScore)) : '';
+}
+updateMenuNote();
+
+/* ---------------- Character select ---------------- */
+function buildCharGrid(){
+  const grid = document.getElementById('charGrid');
+  grid.innerHTML='';
+  Object.values(CHARACTERS).forEach(c=>{
+    const card = document.createElement('div');
+    card.className = 'char-card'+(S.characterId===c.id?' selected':'');
+    card.innerHTML = '<div class="char-emoji">'+c.emoji+'</div><div class="char-name">'+c.name+'</div><div class="char-desc">'+c.desc+'</div>';
+    card.onclick = ()=>{
+      S.characterId = c.id;
+      buildCharGrid();
+      document.getElementById('btnCharNext').disabled = false;
+    };
+    grid.appendChild(card);
+  });
+}
+document.getElementById('btnCharNext').onclick = ()=>{
+  buildLevelGrid();
+  showScreen('screen-level');
+};
+
+/* ---------------- Level select ---------------- */
+function buildLevelGrid(){
+  const grid = document.getElementById('levelGrid');
+  grid.innerHTML='';
+  LEVELS.forEach((lv,i)=>{
+    const unlocked = S.levelUnlocked[i];
+    const card = document.createElement('div');
+    card.className = 'level-card'+(unlocked?'':' locked');
+    card.innerHTML = '<div class="level-name">'+lv.name+'</div>'+
+      '<div class="level-theme">'+(S.levelCompleted[i]?'✅ Selesai':'')+'</div>'+
+      '<div class="level-diff">Kesukaran: '+lv.diff+'</div>';
+    if(unlocked){
+      card.onclick = ()=> startLevel(i);
+    }
+    grid.appendChild(card);
+  });
+  document.getElementById('totalScoreNote').textContent = 'Jumlah Skor Keseluruhan: '+S.totalScore+' | Rank: '+getRank(S.totalScore);
+}
+document.getElementById('btnLevelBack').onclick = ()=> showScreen('screen-char');
+document.getElementById('btnBackToLevels').onclick = ()=>{ buildLevelGrid(); showScreen('screen-level'); };
+document.getElementById('btnBackToLevelsFromDeath').onclick = ()=>{
+  document.getElementById('lifelost-overlay').classList.remove('active');
+  buildLevelGrid(); showScreen('screen-level');
+};
+document.getElementById('btnBackToMenuFinal').onclick = ()=>{
+  updateMenuNote();
+  showScreen('screen-menu');
+};
+
+/* =========================================================
+   GAME ENGINE
+========================================================= */
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const GRAVITY = 0.62;
+const JUMP_V = -13;
+
+let keys = {left:false,right:false,jumpEdge:false,jumpHeld:false};
+let level = null;
+let player = null;
+let cameraX = 0;
+let floatTexts = [];
+let paused = false;
+let modalOpen = false;
+let levelScore = 0; // score gained this attempt, for display
+let timeLeft = null;
+let rafId = null;
+let lastTs = 0;
+let bossActive = false;
+let bossHP = 100;
+let bossQIdx = 0;
+let bossAnswered = false;
+
+function rectsOverlap(a,b){
+  return a.x < b.x+b.w && a.x+a.w > b.x && a.y < b.y+b.h && a.y+a.h > b.y;
+}
+
+function startLevel(idx){
+  S.currentLevelIdx = idx;
+  const src = LEVELS[idx];
+  level = JSON.parse(JSON.stringify(src)); // deep clone so items reset each attempt
+  // restore function-less objects fine since plain data
+
+  const ch = CHARACTERS[S.characterId];
+  player = {
+    x:40, y:GROUND_Y-34, w:34, h:34, vx:0, vy:0,
+    onGround:false, jumpsUsed:0, facing:1,
+    speed: ch.speed, maxJumps: ch.maxJumps, magnet: ch.magnet,
+    emoji: ch.emoji,
+    lives: ch.lives, invTimer:0,
+    lastCheckpointX: 40,
+  };
+  cameraX = 0;
+  floatTexts = [];
+  paused = false; modalOpen = false;
+  levelScore = 0;
+  timeLeft = level.timeLimit;
+  bossActive = false;
+
+  document.getElementById('hudTimer').style.display = level.timeLimit ? 'flex' : 'none';
+  document.getElementById('pause-overlay').classList.remove('active');
+  document.getElementById('lifelost-overlay').classList.remove('active');
+  document.getElementById('modal-overlay').classList.remove('active');
+  updateHud();
+  showScreen('screen-game');
+  lastTs = 0;
+  if(rafId) cancelAnimationFrame(rafId);
+  rafId = requestAnimationFrame(loop);
+}
+
+function updateHud(){
+  document.getElementById('hudScore').textContent = 'SKOR: '+(S.totalScore+levelScore);
+  document.getElementById('hudLives').textContent = '❤️ x'+Math.max(player.lives,0);
+  if(level.timeLimit!=null){
+    const m = Math.floor(Math.max(timeLeft,0)/60), sVal = Math.floor(Math.max(timeLeft,0)%60);
+    document.getElementById('hudTimer').textContent = '⏱ '+m+':'+(sVal<10?'0':'')+sVal;
+  }
+}
+
+/* ---------- Input ---------- */
+window.addEventListener('keydown',(e)=>{
+  if(['ArrowLeft','a','A'].includes(e.key)) keys.left=true;
+  if(['ArrowRight','d','D'].includes(e.key)) keys.right=true;
+  if(['ArrowUp','w','W',' '].includes(e.key)){
+    if(!keys.jumpHeld) keys.jumpEdge=true;
+    keys.jumpHeld=true;
+    e.preventDefault();
+  }
+  if(e.key==='Escape') togglePause();
+});
+window.addEventListener('keyup',(e)=>{
+  if(['ArrowLeft','a','A'].includes(e.key)) keys.left=false;
+  if(['ArrowRight','d','D'].includes(e.key)) keys.right=false;
+  if(['ArrowUp','w','W',' '].includes(e.key)) keys.jumpHeld=false;
+});
+function bindTouch(id,onDown,onUp){
+  const el = document.getElementById(id);
+  el.addEventListener('touchstart',(e)=>{e.preventDefault();onDown();});
+  el.addEventListener('touchend',(e)=>{e.preventDefault();onUp();});
+  el.addEventListener('mousedown',(e)=>{e.preventDefault();onDown();});
+  el.addEventListener('mouseup',(e)=>{e.preventDefault();onUp();});
+  el.addEventListener('mouseleave',()=>onUp());
+}
+bindTouch('btnLeft', ()=>keys.left=true, ()=>keys.left=false);
+bindTouch('btnRight', ()=>keys.right=true, ()=>keys.right=false);
+bindTouch('btnJump', ()=>{ if(!keys.jumpHeld) keys.jumpEdge=true; keys.jumpHeld=true; }, ()=>keys.jumpHeld=false);
+
+/* ---------- Pause ---------- */
+function togglePause(){
+  if(modalOpen || bossActive) return;
+  paused = !paused;
+  document.getElementById('pause-overlay').classList.toggle('active', paused);
+}
+document.getElementById('btnResume').onclick = togglePause;
+document.getElementById('btnQuitLevel').onclick = ()=>{
+  paused=false;
+  document.getElementById('pause-overlay').classList.remove('active');
+  if(rafId) cancelAnimationFrame(rafId);
+  buildLevelGrid();
+  showScreen('screen-level');
+};
+
+/* ---------- Main loop ---------- */
+function loop(ts){
+  rafId = requestAnimationFrame(loop);
+  if(!lastTs) lastTs = ts;
+  const dt = Math.min((ts-lastTs)/16.67, 2.5);
+  lastTs = ts;
+  if(!paused && !modalOpen && !bossActive){
+    update(dt);
+  }
+  render();
+}
+
+function update(dt){
+  // timer
+  if(level.timeLimit!=null){
+    timeLeft -= dt/60;
+    if(timeLeft<=0){ timeLeft=0; onLifeLostOrTimeUp(true); return; }
+  }
+
+  // horizontal input
+  let moveX = 0;
+  if(keys.left){ moveX = -player.speed; player.facing=-1; }
+  if(keys.right){ moveX = player.speed; player.facing=1; }
+  player.vx = moveX;
+
+  // jump
+  if(keys.jumpEdge){
+    if(player.onGround || player.jumpsUsed < player.maxJumps){
+      player.vy = JUMP_V;
+      player.jumpsUsed++;
+      player.onGround=false;
+    }
+    keys.jumpEdge=false;
+  }
+
+  // moving platforms update
+  (level.movingPlatforms||[]).forEach(mp=>{
+    mp.x += mp.speed*mp.dir*dt;
+    if(mp.x<mp.minX){mp.x=mp.minX;mp.dir=1;}
+    if(mp.x+mp.w>mp.maxX+mp.w){mp.x=mp.maxX;mp.dir=-1;}
+  });
+
+  const allSolids = level.platforms.concat(level.movingPlatforms||[]);
+
+  // horizontal move + collide
+  player.x += player.vx*dt;
+  player.x = Math.max(0, Math.min(player.x, level.width-player.w));
+  for(const p of allSolids){
+    if(rectsOverlap(player,p)){
+      if(player.vx>0) player.x = p.x - player.w;
+      else if(player.vx<0) player.x = p.x + p.w;
+    }
+  }
+
+  // vertical move + collide
+  player.vy += GRAVITY*dt;
+  player.y += player.vy*dt;
+  player.onGround = false;
+  for(const p of allSolids){
+    if(rectsOverlap(player,p)){
+      if(player.vy>0){ player.y = p.y - player.h; player.vy=0; player.onGround=true; player.jumpsUsed=0; }
+      else if(player.vy<0){ player.y = p.y + p.h; player.vy=0; }
+    }
+  }
+  if(player.y > 460){ // fell off world
+    damagePlayer();
+  }
+
+  // invincibility timer
+  if(player.invTimer>0) player.invTimer -= dt;
+
+  // camera
+  const viewW = 800;
+  cameraX = Math.max(0, Math.min(player.x + player.w/2 - viewW/2, Math.max(0,level.width-viewW)));
+
+  // items collect
+  level.items.forEach(it=>{
+    if(it.collected) return;
+    let doCollect = rectsOverlap(player,it);
+    if(!doCollect && player.magnet && it.type==='my'){
+      const dx = (it.x+it.w/2)-(player.x+player.w/2), dy=(it.y+it.h/2)-(player.y+player.h/2);
+      if(Math.sqrt(dx*dx+dy*dy) < 110) doCollect = true;
+    }
+    if(doCollect){
+      it.collected = true;
+      if(it.type==='my'){
+        levelScore += 10; S.totalMyCollected++;
+        addFloatText(it.x-cameraX, it.y, '+10 '+it.name, '#2ecc71');
+      } else {
+        levelScore = Math.max(-levelScore, levelScore); // no-op guard
+        levelScore -= 10;
+        addFloatText(it.x-cameraX, it.y, '-10! '+it.name, '#d7263d');
+      }
+      checkGlobalAchievements();
+      updateHud();
+    }
+  });
+
+  // enemies patrol + collide
+  (level.enemies||[]).forEach(en=>{
+    en.x += en.speed*en.dir*dt;
+    if(en.x<en.minX){en.x=en.minX;en.dir=1;}
+    if(en.x>en.maxX){en.x=en.maxX;en.dir=-1;}
+    if(player.invTimer<=0 && rectsOverlap(player,en)){
+      damagePlayer();
+    }
+  });
+  // hazards
+  (level.hazards||[]).forEach(hz=>{
+    if(player.invTimer<=0 && rectsOverlap(player,hz)){
+      damagePlayer();
+    }
+  });
+
+  // checkpoints
+  (level.checkpoints||[]).forEach(cp=>{
+    if(!cp.triggered && player.x >= cp.x){
+      cp.triggered = true;
+      player.lastCheckpointX = cp.x;
+      openCheckpoint(cp);
+    }
+  });
+
+  // flag / boss trigger
+  if(player.x >= level.flagX){
+    if(S.currentLevelIdx === 2){
+      startBossFight();
+    } else {
+      completeLevel();
+    }
+  }
+
+  updateHud();
+}
+
+function addFloatText(x,y,text,color){
+  floatTexts.push({x,y,text,color,life:60});
+}
+
+function damagePlayer(){
+  player.lives -= 1;
+  player.invTimer = 90;
+  if(player.lives <= 0){
+    onLifeLostOrTimeUp(false);
+  } else {
+    player.x = player.lastCheckpointX;
+    player.y = GROUND_Y-34;
+    player.vx=0; player.vy=0;
+  }
+  updateHud();
+}
+
+function onLifeLostOrTimeUp(isTimeUp){
+  paused = true;
+  document.getElementById('lifeLostTitle').textContent = isTimeUp ? 'MASA TAMAT!' : 'KEHABISAN NYAWA!';
+  document.getElementById('lifelost-overlay').classList.add('active');
+}
+document.getElementById('btnRetryLevel').onclick = ()=>{
+  document.getElementById('lifelost-overlay').classList.remove('active');
+  startLevel(S.currentLevelIdx);
+};
+
+/* ---------- Checkpoint modal (Multi-Flow Map question) ---------- */
+let currentCP = null;
+let pickedOptions = [];
+function openCheckpoint(cp){
+  modalOpen = true;
+  currentCP = cp;
+  pickedOptions = new Array(cp.options.length).fill(false);
+  document.getElementById('modalTitle').textContent = cp.title;
+  document.getElementById('modalPrompt').textContent = cp.prompt + (cp.multi?' (Pilih SEMUA yang betul)':'');
+  const optWrap = document.getElementById('modalOptions');
+  optWrap.innerHTML='';
+  cp.options.forEach((o,i)=>{
+    const btn = document.createElement('button');
+    btn.className='opt-btn';
+    btn.textContent = o.text;
+    btn.onclick = ()=>{
+      pickedOptions[i] = !pickedOptions[i];
+      btn.classList.toggle('picked', pickedOptions[i]);
+    };
+    optWrap.appendChild(btn);
+  });
+  document.getElementById('modalFeedback').textContent='';
+  document.getElementById('btnModalSubmit').style.display='inline-block';
+  document.getElementById('btnModalContinue').style.display='none';
+  document.getElementById('modal-overlay').classList.add('active');
+}
+document.getElementById('btnModalSubmit').onclick = ()=>{
+  const opts = currentCP.options;
+  let allCorrectPicked = true, anyWrongPicked = false;
+  opts.forEach((o,i)=>{
+    if(o.correct && !pickedOptions[i]) allCorrectPicked=false;
+    if(!o.correct && pickedOptions[i]) anyWrongPicked=true;
+  });
+  const success = allCorrectPicked && !anyWrongPicked;
+  const btns = document.querySelectorAll('#modalOptions .opt-btn');
+  btns.forEach((b,i)=>{
+    if(opts[i].correct) b.classList.add('correct');
+    else if(pickedOptions[i]) b.classList.add('wrong');
+  });
+  if(success){
+    levelScore += 50;
+    document.getElementById('modalFeedback').textContent = '✅ Betul! +50 markah bonus.';
+    document.getElementById('modalFeedback').style.color = '#2ecc71';
+  } else {
+    document.getElementById('modalFeedback').textContent = 'Jawapan yang betul ditunjukkan hijau. Teruskan belajar!';
+    document.getElementById('modalFeedback').style.color = '#ffd23f';
+  }
+  updateHud();
+  document.getElementById('btnModalSubmit').style.display='none';
+  document.getElementById('btnModalContinue').style.display='inline-block';
+};
+document.getElementById('btnModalContinue').onclick = ()=>{
+  document.getElementById('modal-overlay').classList.remove('active');
+  modalOpen = false;
+};
+
+/* ---------- Level complete ---------- */
+function completeLevel(){
+  paused = true;
+  S.totalScore += Math.max(levelScore,0);
+  S.levelCompleted[S.currentLevelIdx] = true;
+  if(S.currentLevelIdx+1 < LEVELS.length) S.levelUnlocked[S.currentLevelIdx+1] = true;
+  if(S.currentLevelIdx===0) unlockAch('factory');
+  if(S.currentLevelIdx===1) unlockAch('shopper');
+  if(S.currentLevelIdx===2) unlockAch('hero');
+  checkGlobalAchievements();
+
+  document.getElementById('completeStats').innerHTML =
+    'Skor Level: '+levelScore+'<br>Jumlah Skor: '+S.totalScore+'<br>Rank: '+getRank(S.totalScore);
+  renderAchList(document.getElementById('completeAch'));
+  document.getElementById('btnNextLevel').style.display = (S.currentLevelIdx+1<LEVELS.length)?'inline-block':'none';
+  showScreen('screen-complete');
+  if(rafId) cancelAnimationFrame(rafId);
+}
+document.getElementById('btnNextLevel').onclick = ()=>{
+  buildLevelGrid();
+  const next = S.currentLevelIdx+1;
+  if(next < LEVELS.length && S.levelUnlocked[next]) startLevel(next);
+  else showScreen('screen-level');
+};
+
+/* ---------- Boss fight ---------- */
+function startBossFight(){
+  bossActive = true;
+  bossHP = 100; bossQIdx = 0; bossAnswered=false;
+  document.getElementById('hpbar-inner').style.width='100%';
+  showScreen('screen-boss');
+  showBossQuestion();
+  if(rafId) cancelAnimationFrame(rafId);
+}
+function showBossQuestion(){
+  bossAnswered = false;
+  const q = BOSS_QUESTIONS[bossQIdx % BOSS_QUESTIONS.length];
+  document.getElementById('bossPrompt').textContent = q.prompt;
+  const wrap = document.getElementById('bossOptions');
+  wrap.innerHTML='';
+  document.getElementById('bossFeedback').textContent='';
+  q.options.forEach(o=>{
+    const btn = document.createElement('button');
+    btn.className='opt-btn';
+    btn.textContent = o.text;
+    btn.onclick = ()=>{
+      if(bossAnswered) return;
+      bossAnswered = true;
+      const btns = wrap.querySelectorAll('.opt-btn');
+      btns.forEach(b=>{ if(b.textContent===o.text && o.correct) b.classList.add('correct'); });
+      q.options.forEach((oo,ii)=>{ if(oo.correct) btns[ii].classList.add('correct'); });
+      if(o.correct){
+        bossHP = Math.max(0, bossHP-20);
+        document.getElementById('hpbar-inner').style.width = bossHP+'%';
+        document.getElementById('bossFeedback').textContent = '✅ Tepat! Import Monster kehilangan 20 HP!';
+        document.getElementById('bossFeedback').style.color='#2ecc71';
+      } else {
+        btn.classList.add('wrong');
+        document.getElementById('bossFeedback').textContent = 'Jawapan betul ditunjukkan hijau.';
+        document.getElementById('bossFeedback').style.color='#ffd23f';
+      }
+      setTimeout(()=>{
+        bossQIdx++;
+        if(bossHP<=0 || bossQIdx>=BOSS_QUESTIONS.length){
+          finishBossFight();
+        } else {
+          showBossQuestion();
+        }
+      }, 1400);
+    };
+    wrap.appendChild(btn);
+  });
+}
+function finishBossFight(){
+  bossActive = false;
+  S.totalScore += Math.max(levelScore,0) + 200; // boss victory bonus
+  S.levelCompleted[2] = true;
+  unlockAch('hero');
+  checkGlobalAchievements();
+  showEnding();
+}
+
+/* ---------- Ending ---------- */
+function showEnding(){
+  document.getElementById('cert-name').textContent = S.playerName;
+  document.getElementById('rank-badge').textContent = getRank(S.totalScore).toUpperCase()+' RANK';
+  document.getElementById('cert-score').textContent = 'Jumlah Skor Akhir: '+S.totalScore;
+  renderAchList(document.getElementById('cert-ach'));
+  showScreen('screen-ending');
+}
+
+/* ---------- Render ---------- */
+function render(){
+  const g1 = level.bg[0], g2 = level.bg[1];
+  const grad = ctx.createLinearGradient(0,0,0,450);
+  grad.addColorStop(0,g1); grad.addColorStop(1,g2);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0,0,800,450);
+
+  // decorative clouds
+  ctx.fillStyle='rgba(255,255,255,.8)';
+  for(let i=0;i<5;i++){
+    const cx = ((i*300 - cameraX*0.3) % (level.width+300) + (level.width+300))%(level.width+300) - cameraX*0 ;
+    const x = ( (i*350) - cameraX*0.3 ) % 900 - 100;
+    drawCloud(x, 40+((i%3)*30));
+  }
+
+  ctx.save();
+  ctx.translate(-cameraX,0);
+
+  // ground
+  level.platforms.forEach(p=>{
+    drawPlatform(p, p.h>30);
+  });
+  (level.movingPlatforms||[]).forEach(p=> drawPlatform(p,false));
+
+  // hazards
+  (level.hazards||[]).forEach(hz=>{
+    ctx.font='26px serif';
+    ctx.textAlign='center';
+    ctx.fillText(hz.emoji, hz.x+hz.w/2, hz.y+hz.h+4);
+  });
+
+  // items
+  level.items.forEach(it=>{
+    if(it.collected) return;
+    ctx.font='26px serif';
+    ctx.textAlign='center';
+    ctx.fillText(it.emoji, it.x+it.w/2, it.y+it.h-2);
+  });
+
+  // checkpoints (flag markers)
+  (level.checkpoints||[]).forEach(cp=>{
+    ctx.font='28px serif'; ctx.textAlign='center';
+    ctx.fillText(cp.triggered?'✅':'🚩', cp.x, GROUND_Y-10);
+  });
+
+  // enemies
+  (level.enemies||[]).forEach(en=>{
+    ctx.font='28px serif'; ctx.textAlign='center';
+    ctx.fillText(en.emoji, en.x+en.w/2, en.y+en.h-2);
+  });
+
+  // end flag
+  ctx.font='36px serif'; ctx.textAlign='center';
+  ctx.fillText('🏁', level.flagX, GROUND_Y-16);
+
+  // player
+  ctx.save();
+  if(player.invTimer>0 && Math.floor(player.invTimer/6)%2===0){ ctx.globalAlpha=0.35; }
+  ctx.font='30px serif'; ctx.textAlign='center';
+  ctx.save();
+  ctx.translate(player.x+player.w/2, player.y+player.h-4);
+  if(player.facing<0) ctx.scale(-1,1);
+  ctx.fillText(player.emoji,0,0);
+  ctx.restore();
+  ctx.restore();
+
+  ctx.restore();
+
+  // float texts (screen space, already offset by cameraX at creation time... recompute)
+  ctx.textAlign='left';
+  floatTexts.forEach(ft=>{
+    ctx.font='12px monospace';
+    ctx.fillStyle = ft.color;
+    ctx.fillText(ft.text, ft.x, ft.y - (60-ft.life)*0.6);
+    ft.life -= 1;
+  });
+  floatTexts = floatTexts.filter(f=>f.life>0);
+}
+
+function drawCloud(x,y){
+  ctx.beginPath();
+  ctx.arc(x,y,14,0,Math.PI*2);
+  ctx.arc(x+16,y+4,16,0,Math.PI*2);
+  ctx.arc(x+32,y,12,0,Math.PI*2);
+  ctx.fill();
+}
+
+function drawPlatform(p, isGround){
+  ctx.fillStyle = isGround ? level.groundColor : '#6b4a2f';
+  ctx.fillRect(p.x,p.y,p.w,p.h);
+  ctx.fillStyle = isGround ? level.groundTop : '#8fce5a';
+  ctx.fillRect(p.x,p.y,p.w,6);
+  // pixel border
+  ctx.strokeStyle='rgba(0,0,0,.25)';
+  ctx.lineWidth=2;
+  ctx.strokeRect(p.x,p.y,p.w,p.h);
+}
+
+/* boot */
+buildLevelGrid();
+})();
+</script>
+</body>
+</html>
